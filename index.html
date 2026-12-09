@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tjedna provjera ITS</title>
+<meta name="claude:search" content="Aplikacija za tjednu provjeru znanja za učenika prvog razreda srednje prometne škole, za sve predmete. Učenik rješava tjedni kviz s drugim pokušajem i ponavljanjem promašenih pitanja, a stanje predmeta vidi kao semafore na prometnoj nadzornoj ploči i napreduje kroz razine vozila. Ima rezultate po tjednima i pregled za roditelja.">
+<meta name="theme-color" content="#0c121b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Provjera ITS">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, za 15-godišnjaka: premium, tehnički, "nabrijano", suho duhovito
+   IDEA digitalna instrument-ploča modernog auta spojena s prometnim nadzornim centrom
+   PICTURE brzinomjer koji pokazuje uspjeh, ploča predmeta kao dionice sa signalnim svjetlima, razine vozila
+   COLOUR plavo-siva noć (#0c121b, paneli #151e2b), električno plava #3d8bff do cijan #2ee6d6, signal crvena/žuta/zelena
+   TYPE Chakra Petch za naslove i brojke + Inter za tekst
+   LAYOUT laptop: kartica provjere s brzinomjerom lijevo, ploča desno; mobitel: zaglavlje, kartica, ploča, donja traka */
+:root{color-scheme:dark;--bg:#0c121b;--panel:#151e2b;--panel2:#1b2636;--ink:#eaf1fb;--mut:#8d9bb0;--line:#26344a;--acc:#3d8bff;--acc2:#2ee6d6;--go:#3ddc84;--warn:#ffc53d;--stop:#ff5d6c;--mark:#2ee6d6;--grad:linear-gradient(120deg,#3d8bff,#2ee6d6)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom));background:radial-gradient(1200px 500px at 15% -10%,rgba(61,139,255,.18),transparent 60%),radial-gradient(900px 400px at 100% 0,rgba(46,230,214,.08),transparent 60%),var(--bg);background-attachment:fixed}
+h1,h2,h3,.num{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;font-weight:700}
+h1{font-size:clamp(28px,5.5vw,40px)}h2{font-size:26px}h3{font-size:19px}
+.sign{border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(21,30,43,.9),rgba(12,18,27,.6));backdrop-filter:blur(8px)}
+.sign .in{max-width:1180px;margin:0 auto;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.road{display:flex;align-items:center;gap:14px}
+.shield{flex:none;min-width:54px;height:44px;padding:0 8px;border-radius:12px;display:grid;place-items:center;font:700 20px "Chakra Petch",sans-serif;color:#06121f;background:var(--grad);box-shadow:0 0 24px -4px rgba(46,230,214,.55)}
+.sign small{display:block;color:var(--mut);font-size:14px}
+.lvl{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:600;font-size:15px}
+.lvl svg{width:46px;height:26px;flex:none}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 20px 40px -24px rgba(0,0,0,.7)}
+.stackc{display:grid;gap:18px}
+.disp{display:flex;gap:12px;align-items:flex-start;background:rgba(61,139,255,.08);border:1px solid rgba(61,139,255,.25);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-weight:500}
+.disp b{font-family:"Chakra Petch";font-size:13px;letter-spacing:.06em;color:var(--acc2);flex:none;padding-top:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;align-items:center}
+@media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr) 130px}}
+.gauge{width:100%;aspect-ratio:1.25;display:block}
+.gauge text{font-family:"Chakra Petch",sans-serif;fill:var(--ink)}
+.big{display:flex;align-items:flex-end;gap:14px;margin:6px 0 4px;flex-wrap:wrap}
+.big .num{font-size:clamp(60px,13vw,92px);line-height:.85;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big span{font-weight:600;padding-bottom:6px}
+.mut{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.chip{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:13px;font-weight:700;white-space:nowrap;font-family:"Chakra Petch"}
+.chip i{font-style:normal;color:var(--acc2)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:12px 18px;font-weight:700}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.btn{background:var(--grad);color:#06121f;width:100%;font-size:18px;font-family:"Chakra Petch";letter-spacing:.02em;box-shadow:0 10px 30px -10px rgba(46,230,214,.6);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 14px 34px -10px rgba(46,230,214,.75)}
+.btn2{background:rgba(255,255,255,.04);color:var(--ink);border:1px solid var(--line)}
+.btn2:hover{border-color:var(--acc)}
+.ghost{background:none;color:var(--mut);text-decoration:underline;min-height:44px;padding:8px 4px}
+.row{display:grid;grid-template-columns:18px minmax(0,1fr) 80px 46px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.dot{width:12px;height:12px;border-radius:50%;background:currentColor;display:block;box-shadow:0 0 12px currentColor}
+.g{color:var(--go)}.y{color:var(--warn)}.r{color:var(--stop)}.o{color:#3a4a62}
+.o.dot{box-shadow:none}
+.nm{font-weight:600;line-height:1.2}.nm small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.lane{height:8px;border-radius:4px;background:#0f1724;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.lane i{display:block;height:100%;background:currentColor;border-radius:4px;box-shadow:0 0 10px currentColor}
+.pc{text-align:right;font-family:"Chakra Petch";font-size:17px;font-weight:700;white-space:nowrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px}.legend .dot{width:8px;height:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;font-size:14px;color:var(--mut);font-family:"Chakra Petch"}
+.prog{height:6px;background:#0f1724;border-radius:3px;margin:8px 0 16px;overflow:hidden}.prog i{display:block;height:100%;background:var(--grad);box-shadow:0 0 12px var(--acc2);transition:width .3s}
+.tag{display:inline-block;background:rgba(61,139,255,.15);color:#9cc4ff;border:1px solid rgba(61,139,255,.35);border-radius:8px;padding:3px 10px;font-weight:600;font-size:13px}
+.tag.rep{background:rgba(255,197,61,.12);color:var(--warn);border-color:rgba(255,197,61,.4)}
+.q{font-size:21px;font-weight:600;line-height:1.4;margin:14px 0 16px}
+.opts{display:grid;gap:9px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:rgba(255,255,255,.03);color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:17px;transition:border-color .15s,background .15s}
+.opt b{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#0f1724;font-family:"Chakra Petch";font-size:15px;color:var(--acc2)}
+.opt:hover:not(:disabled){border-color:var(--acc);background:rgba(61,139,255,.08)}
+.opt.ok{border-color:var(--go);background:rgba(61,220,132,.1);box-shadow:0 0 0 1px var(--go) inset}
+.opt.bad{border-color:var(--stop);background:rgba(255,93,108,.1)}
+.opt.off{opacity:.3;text-decoration:line-through}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;background:#0f1724;border:1px solid var(--line);font-size:15px}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.ladder div{text-align:center;font-size:12px;font-weight:600;color:var(--mut);border-radius:12px;padding:8px 2px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.ladder div.on{color:var(--ink);border-color:var(--acc2);background:rgba(46,230,214,.08);box-shadow:0 0 20px -6px rgba(46,230,214,.6)}
+.ladder div.on svg{color:var(--acc2)}
+.ladder svg{width:100%;height:30px;display:block;margin-bottom:4px}
+.meter{height:8px;background:#0f1724;border-radius:4px;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--grad);box-shadow:0 0 10px var(--acc2)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px;border-bottom:1px solid var(--line);overflow-x:auto}
+.chart div{flex:0 0 40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;font-weight:600;color:var(--mut)}
+.chart i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#2ee6d6,#3d8bff)}
+details.wk{border-top:1px solid var(--line);padding:10px 0}
+.wk summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-weight:600;list-style:none;min-height:44px;align-items:center}
+.wk summary::-webkit-details-marker{display:none}
+.wk ul{margin:8px 0 0;padding-left:20px}.wk li{margin:6px 0}
+.sc{font-family:"Chakra Petch";font-weight:700;color:var(--acc2)}
+textarea,select,input{width:100%;font:16px/1.4 Inter,sans-serif;border:1px solid var(--line);border-radius:12px;padding:10px;background:#0f1724;color:var(--ink)}
+textarea{min-height:100px}
+.msg{background:rgba(46,230,214,.08);border:1px solid rgba(46,230,214,.3);border-radius:12px;padding:14px;margin-bottom:14px;font-weight:600}
+.dlg{position:fixed;inset:0;background:rgba(5,8,12,.7);display:grid;place-items:center;padding:20px;z-index:9;backdrop-filter:blur(4px)}
+.dlg .card{max-width:420px;width:100%}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}.btnrow button{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(12,18,27,.85);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;max-width:180px;background:none;color:var(--mut);border-radius:0;min-height:64px;font-size:14px;font-family:"Chakra Petch";letter-spacing:.03em}
+nav button[aria-current=true]{color:var(--acc2);box-shadow:inset 0 2px 0 var(--acc2)}
+.mt{margin-top:14px}
+.g.opt,.r.opt{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.prog i,.btn,.opt{transition:none}.gauge .ndl{transition:none}}
+.gauge .ndl{transition:transform .8s cubic-bezier(.2,.9,.3,1.2);transform-origin:100px 100px}
+</style>
+</head>
+<body>
+<header class="sign"><div class="in">
+ <div class="road"><div class="shield" id="shield">T1</div><div><h1>Tjedna provjera</h1><small id="sub">1. razred · tehničar za ITS</small></div></div>
+ <div class="lvl" id="lvl"></div>
+</div></header>
+<main class="wrap" id="app"><section class="card"><p>Učitavanje…</p></section></main>
+<nav id="nav"><button data-v="home" aria-current="true">Provjera</button><button data-v="res">Rezultati</button><button data-v="par">Roditelj</button></nav>
+<div id="dlg"></div>
+<script src="questions.js"></script>
+<script>
+{
+const SUBJ={mat:"Matematika",fiz:"Fizika",hj:"Hrvatski jezik",ej:"Engleski jezik",tp:"Tehnologija prijevoza u cestovnom prometu",ip:"Izvori propisa i dokumentacija",pov:"Povijest",geo:"Geografija",vj:"Vjeronauk",et:"Etika",ikt:"Informacijsko-komunikacijska tehnologija",ok:"Okoliš i resursi u cestovnom prometu",pp:"Prva pomoć i zaštita na radu",pk:"Poslovna komunikacija na stranom jeziku",fvm:"Fizikalne veličine i mjerenja"};
+const SHORT={mat:"MAT",fiz:"FIZ",hj:"HJ",ej:"EJ",tp:"TP",ip:"IP",pov:"POV",geo:"GEO",vj:"VJ",et:"ET",ikt:"IKT",ok:"OK",pp:"PP",pk:"PK",fvm:"FVM"};
+const KIND={mat:"ključni",fiz:"ključni",hj:"matura",ej:"matura",tp:"struka",ip:"struka"};
+const ALL=Object.keys(SUBJ);
+const ORDER_=()=>ALL.filter(s=>!(s==="vj"&&S.rel!=="vj")&&!(s==="et"&&S.rel!=="et"));
+const KEY="its1-state-v1",MAX_REP=5;
+const QUOTA={mat:4,fiz:4,hj:2,ej:2,tp:2,ip:2}; /* ostali predmeti: 1 pitanje; ukupno oko 20 novih + najviše 3 ponavljanja */
+const Q={},byWeek={};
+BANK.forEach(r=>{const [w,s,q,o,e]=r;const n=(byWeek[w]=byWeek[w]||[]).filter(x=>Q[x].s===s).length;const id=w+"-"+s+"-"+(n+1);Q[id]={id,w,s,q,o,e};byWeek[w].push(id)});
+const MAXW=Math.max(...Object.keys(byWeek).map(Number));
+const RARE=s=>s==="vj"||s==="et"; /* Vjeronauk/Etika: 1 pitanje svaka 4 tjedna (tjedan 2, 6, 10…) */
+const TOTAL=25;
+const weekNew=(w,lim=TOTAL-MAX_REP)=>{if(!byWeek[w])return[];const subs=ORDER_().filter(s=>!RARE(s)||w%4===2),of=s=>byWeek[w].filter(id=>Q[id].s===s);
+ const base=subs.flatMap(s=>of(s).slice(0,QUOTA[s]||1)),extra=["hj","ej","tp","ip","mat","fiz"].filter(s=>subs.includes(s)).flatMap(s=>of(s).slice(QUOTA[s]||1));
+ const pickd=new Set([...base,...extra].slice(0,lim));return subs.flatMap(s=>of(s).filter(id=>pickd.has(id)))};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmt=d=>{const [y,m,dd]=d.split("-");return +dd+". "+(+m)+". "+y+"."};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const cls=p=>p>=80?"g":p>=50?"y":"r";
+const fresh=()=>({v:1,rel:"vj",name:"",nextWeek:1,pending:[],current:null,history:[],pts:0,msg:null});
+let S=fresh(),view="home",docRef=null,saveT=null;
+function loadLocal(){try{const t=localStorage.getItem(KEY);if(t)S=Object.assign(fresh(),JSON.parse(t))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(docRef){clearTimeout(saveT);saveT=setTimeout(()=>{docRef.set({json:JSON.stringify(S),at:Date.now()}).catch(()=>{})},400)}}
+
+/* ---------- razine vozila ---------- */
+const LV=[["Bicikl",0],["Skuter",80],["Auto",200],["Autobus",380],["Vlak",600]];
+const VEH=[
+ '<circle cx="12" cy="20" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="36" cy="20" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 20 L20 9 L30 9 L36 20 M20 9 L24 20 L30 9 M18 6 h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+ '<path d="M8 19 Q8 12 16 12 L26 12 L30 6 L34 6 L36 19Z" fill="currentColor"/><circle cx="11" cy="21" r="4.5" fill="currentColor"/><circle cx="36" cy="21" r="4.5" fill="currentColor"/>',
+ '<path d="M3 19 L5 13 Q7 11 12 10 L16 5 L32 5 L38 10 Q45 11 45 15 L45 19Z" fill="currentColor"/><circle cx="13" cy="20" r="4.5" fill="currentColor" stroke="var(--panel)" stroke-width="2"/><circle cx="36" cy="20" r="4.5" fill="currentColor" stroke="var(--panel)" stroke-width="2"/>',
+ '<rect x="2" y="3" width="44" height="16" rx="3" fill="currentColor"/><path d="M6 7h7v5H6zM16 7h7v5h-7zM26 7h7v5h-7zM36 7h6v5h-6z" fill="var(--panel)"/><circle cx="11" cy="20" r="4.5" fill="currentColor" stroke="var(--panel)" stroke-width="2"/><circle cx="37" cy="20" r="4.5" fill="currentColor" stroke="var(--panel)" stroke-width="2"/>',
+ '<path d="M2 18 L2 8 Q2 4 10 4 L46 4 L46 18Z" fill="currentColor"/><path d="M8 8h8v5H8zM20 8h8v5h-8zM32 8h8v5h-8z" fill="var(--panel)"/><path d="M0 24 H48" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="20" r="3" fill="currentColor"/><circle cx="20" cy="20" r="3" fill="currentColor"/><circle cx="36" cy="20" r="3" fill="currentColor"/>'];
+const lvl=p=>{let i=0;LV.forEach((l,k)=>{if(p>=l[1])i=k});return i};
+const veh=(i,c)=>`<svg viewBox="0 0 48 26" aria-hidden="true"${c?` style="color:${c}"`:""}>${VEH[i]}</svg>`;
+function header(){
+ const i=lvl(S.pts);document.getElementById("lvl").innerHTML=`${veh(i,"#2ee6d6")}<span>${LV[i][0]} · ${S.pts} bodova</span>`;
+ const w=S.current&&S.current.week||S.nextWeek;document.getElementById("shield").textContent=w<=MAXW?"T"+w:"✓";
+ document.getElementById("sub").textContent="1. razred · tehničar za ITS"+(S.name?" · "+S.name:"");
+}
+
+/* ---------- dispečer ---------- */
+const nm=()=>S.name?", "+S.name:"";
+const L={
+ ok:["Zeleno svjetlo.","Točno. Promet teče.","Čista dionica.","Pogodak.","Točno, bez zastoja."],
+ ok2:["Prošao si iz drugog pokušaja. Pitanje se ipak vraća idući tjedan.","Ispravljeno u hodu. Ovo ćemo još jednom provjeriti idući tjedan."],
+ hint:["Krivo skretanje. Maknuo sam jedan netočan odgovor, imaš još jedan pokušaj.","Nije to. Jedan krivi odgovor je uklonjen, probaj opet."],
+ bad:["Crveno. Pročitaj objašnjenje, ovo se vraća idući tjedan.","Promašaj. Sad znaš, a idući tjedan provjeravamo opet."],
+ skip:["U redu je ne znati. Pogledaj odgovor, vraćamo se na ovo idući tjedan."],
+ rep:["Ovo si prošli put promašio. Drugi krug.","Ponavljanje. Sjećaš li se?"]
+};
+const disp=t=>`<div class="disp" role="status"><b>DISPEČER</b><span>${t}</span></div>`;
+
+/* ---------- statistika ---------- */
+function score(items,f=()=>true){const a=items.filter(f);return {ok:a.filter(x=>x.ok).length,all:a.length}}
+function subjStats(){const rec=S.history.slice(-4).flatMap(r=>r.items);const m={};ORDER_().forEach(s=>{const k=score(rec,x=>Q[x.id]&&Q[x.id].s===s);m[s]=k.all?pct(k.ok,k.all):null});return m}
+
+/* ---------- logika provjere ---------- */
+function plan(){const vis=new Set(ORDER_());const reps=S.pending.filter(id=>Q[id]&&vis.has(Q[id].s)).slice(0,MAX_REP);const news=S.nextWeek<=MAXW?weekNew(S.nextWeek,TOTAL-reps.length):[];return {reps,news}}
+function startCheck(){
+ const {reps,news}=plan();const list=[];
+ ORDER_().forEach(s=>{reps.filter(id=>Q[id].s===s).forEach(id=>list.push({id,rep:true}));news.filter(id=>Q[id].s===s).forEach(id=>list.push({id,rep:false}))});
+ if(!list.length)return;
+ S.current={week:S.nextWeek<=MAXW?S.nextWeek:null,idx:0,items:list.map(it=>({...it,opts:shuffle(Q[it.id].o),first:null,pick:null,skip:false,off:null})),answered:false,run:0,pts:0,say:null};
+ save();render();window.scrollTo(0,0);
+}
+function answer(i,skip){
+ const c=S.current,it=c.items[c.idx],good=Q[it.id].o[0];if(c.answered)return;
+ if(skip){it.skip=true;c.answered=true;c.run=0;c.say=pick(L.skip);save();render();return}
+ const o=it.opts[i];
+ if(it.first===null){it.first=o;
+  if(o===good){it.pick=o;c.answered=true;c.run++;const g=it.rep?3:2;c.pts+=g;S.pts+=g;
+   c.say=pick(L.ok)+(c.run===5?" Pet zaredom.":c.run===10?" Deset zaredom, bez ijednog zastoja.":"")+` +${g}`}
+  else{it.off=pick(it.opts.filter(x=>x!==good&&x!==o));c.run=0;c.say=pick(L.hint)}
+ }else{
+  if(o===it.off||o===it.first)return;
+  it.pick=o;c.answered=true;
+  if(o===good){c.pts+=1;S.pts+=1;c.say=pick(L.ok2)+" +1"}else c.say=pick(L.bad);
+ }
+ save();render();
+}
+function next(){const c=S.current;c.answered=false;c.say=null;c.idx++;if(c.idx>=c.items.length)return finish();save();render();window.scrollTo(0,0)}
+function finish(){
+ const c=S.current,good=id=>Q[id].o[0];
+ const items=c.items.map(it=>({id:it.id,rep:it.rep,ok:!it.skip&&it.first===good(it.id),second:!it.skip&&it.first!==good(it.id)&&it.pick===good(it.id),skip:it.skip,pick:it.skip?null:it.first}));
+ let bonus=3;if(items.every(x=>x.ok))bonus+=5;
+ const l0=lvl(S.pts-c.pts);S.pts+=bonus;
+ S.history.push({n:S.history.length+1,week:c.week,date:today(),items,pts:c.pts+bonus,bonus,up:lvl(S.pts)>l0});
+ const asked=new Set(items.map(x=>x.id));
+ S.pending=[...S.pending.filter(id=>!asked.has(id)&&Q[id]),...items.filter(x=>!x.ok).map(x=>x.id)];
+ if(c.week)S.nextWeek=c.week+1;
+ S.current=null;save();view="done";render();window.scrollTo(0,0);
+}
+
+/* ---------- prikazi ---------- */
+function vBoard(){
+ const st=subjStats(),nw=S.nextWeek<=MAXW?new Set(weekNew(S.nextWeek).map(id=>Q[id].s)):new Set();
+ const cnt=s=>S.nextWeek<=MAXW?weekNew(S.nextWeek).filter(id=>Q[id].s===s).length:0;
+ return `<section class="card"><h2>Stanje po predmetima</h2><p class="mut" style="margin:0 0 8px">Točno iz prvog pokušaja, zadnje 4 provjere</p>
+ <div>${ORDER_().map(s=>{const p=st[s],on=nw.has(s),c=p===null?"o":cls(p);
+  return `<div class="row"><i class="dot ${c}"></i><span class="nm">${SUBJ[s]}<small>${KIND[s]||"sporedni"}${on?" · "+cnt(s)+" pit. ovaj tjedan":" · nije ovaj tjedan"}</small></span><span class="lane ${p===null?"":cls(p)}"><i style="width:${p||0}%"></i></span><span class="pc">${p===null?"–":p+" %"}</span></div>`}).join("")}</div>
+ <div class="legend"><span><i class="dot g"></i>80 % i više</span><span><i class="dot y"></i>50–79 %</span><span><i class="dot r"></i>ispod 50 %</span><span><i class="dot o"></i>još nema podataka</span></div></section>`;
+}
+function sumBlock(w){const m=SUMMARY[w];if(!m)return"";
+ return `<details class="wk"><summary><span>Sažetak tjedna: što učimo</span><span class="mut">otvori</span></summary>${ORDER_().filter(s=>m[s]).map(s=>`<p style="margin:8px 0"><b>${SUBJ[s]}:</b> ${esc(m[s])}</p>`).join("")}</details>`}
+function gauge(p){ /* brzinomjer: luk 240°, p = postotak ili null */
+ const R=80,cx=100,cy=100,a0=-210,a1=30,pt=(a,r)=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+ const arc=(f,t,r)=>{const [x0,y0]=pt(f,r),[x1,y1]=pt(t,r);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${t-f>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
+ const v=p===null?0:p,av=a0+(a1-a0)*v/100;
+ const ticks=Array.from({length:13},(_,k)=>{const a=a0+(a1-a0)*k/12,[x0,y0]=pt(a,R-14),[x1,y1]=pt(a,R-(k%3?19:24));return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${k%3?"#3a4a62":"#8d9bb0"}" stroke-width="${k%3?1.5:2.5}"/>`}).join("");
+ return `<svg class="gauge" viewBox="0 0 200 160" role="img" aria-label="Uspjeh u zadnje 4 provjere: ${p===null?"još nema podataka":p+" posto"}"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#3d8bff"/><stop offset="1" stop-color="#2ee6d6"/></linearGradient><filter id="gl"><feGaussianBlur stdDeviation="3"/></filter></defs>
+ <path d="${arc(a0,a1,R)}" stroke="#0f1724" stroke-width="12" fill="none" stroke-linecap="round"/>
+ ${p?`<path d="${arc(a0,av,R)}" stroke="url(#gg)" stroke-width="12" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".7"/><path d="${arc(a0,av,R)}" stroke="url(#gg)" stroke-width="12" fill="none" stroke-linecap="round"/>`:""}
+ ${ticks}<g class="ndl" style="transform:rotate(${av+90}deg)"><path d="M100 100 L97 100 L100 34 L103 100Z" fill="#eaf1fb"/></g><circle cx="100" cy="100" r="7" fill="#151e2b" stroke="#2ee6d6" stroke-width="2"/>
+ <text x="100" y="138" text-anchor="middle" font-size="28" font-weight="700">${p===null?"–":p+"%"}</text><text x="100" y="155" text-anchor="middle" font-size="10" fill="#8d9bb0" style="fill:#8d9bb0">USPJEH · ZADNJE 4</text></svg>`;
+}
+function vHome(){
+ if(S.current)return `<section class="card">${vQuiz()}</section>${vBoard()}`;
+ const pm=S.msg&&!S.msg.read?S.msg:null;
+ if(pm)return `<section class="card">${disp("Stigla je poruka"+(pm.from?" od: "+esc(pm.from):"")+".")}<div class="msg">„${esc(pm.text)}”</div><button class="btn" id="msgok">Primljeno (+2 boda)</button></section>${vBoard()}`;
+ const {reps,news}=plan(),w=S.nextWeek,has=w<=MAXW,st=subjStats();
+ const weak=ORDER_().filter(s=>st[s]!==null&&st[s]<50).sort((a,b)=>st[a]-st[b]).slice(0,3).map(s=>SUBJ[s]);
+ let talk,body;
+ if(!news.length&&!reps.length){talk="Sve dionice su prijeđene"+nm()+". Nova pitanja stižu uskoro.";body=`<h2>Nema nove provjere</h2><p class="mut">Rezultate pogledaj u kartici Rezultati.</p>`}
+ else{
+  talk=!S.history.length?"Dobrodošao"+nm()+". Svaki tjedan jedna provjera iz svih predmeta. Točni odgovori donose bodove, a bodovi nova vozila.":weak.length?`Gužva na dionici: ${esc(weak.join(", "))}. Tamo ćemo malo usporiti i ponoviti.`:"Promet uredan na svim dionicama"+nm()+". Idemo dalje.";
+  const subs=ORDER_().filter(s=>news.some(id=>Q[id].s===s)||reps.some(id=>Q[id].s===s));
+  const n=news.length+reps.length;
+  const vals=ORDER_().map(s=>st[s]).filter(x=>x!==null),avg=vals.length?Math.round(vals.reduce((a,b)=>a+b,0)/vals.length):null;
+  body=`<div class="hero"><div><h2>${has?"Provjera za tjedan "+w:"Ponavljanje"}</h2>${has?`<p class="mut" style="margin:4px 0 0">${esc(WEEKS[w]||"")}</p>`:""}
+  <div class="big"><span class="num">${n}</span><span>pitanja<br><span class="mut">${news.length?news.length+" novih":""}${news.length&&reps.length?" + ":""}${reps.length?reps.length+" za ponavljanje":""}</span></span></div></div>${gauge(avg)}</div>
+  <p class="mut" style="margin:0">Oko ${Math.max(5,Math.round(n*0.7))} minuta. Možeš stati i nastaviti kasnije.</p>
+  <div class="chips">${subs.map(s=>{const k=news.filter(id=>Q[id].s===s).length+reps.filter(id=>Q[id].s===s).length;return `<span class="chip">${SHORT[s]} <i>${k}</i></span>`}).join("")}</div>
+  <button class="btn" id="go">Kreni</button>${has?sumBlock(w):""}`}
+ const last=S.history[S.history.length-1];
+ return `<div class="stackc"><section class="card">${disp(talk)}${body}${last?`<p class="mut" style="margin:12px 0 0">Prošla provjera ${fmt(last.date)}: ${score(last.items).ok} od ${last.items.length} točno</p>`:""}</section>${vLevel()}</div>${vBoard()}`;
+}
+function vLevel(){const i=lvl(S.pts),nx=LV[i+1];
+ return `<section class="card"><h3>Razina: ${LV[i][0]}</h3><div class="ladder">${LV.map((l,k)=>`<div class="${k===i?"on":""}">${veh(k)}${l[0]}</div>`).join("")}</div>
+ ${nx?`<p class="mut" style="margin:6px 0 0">Još ${nx[1]-S.pts} bodova do razine ${nx[0]}.</p><div class="meter"><i style="width:${pct(S.pts-LV[i][1],nx[1]-LV[i][1])}%"></i></div>`:`<p class="mut">Najviša razina. Vlak ne staje.</p>`}<p class="mut" style="margin:10px 0 0;font-size:14px">Svaki točan odgovor donosi bodove. Kad skupiš dovoljno bodova, prelaziš na brže vozilo: bicikl, skuter, auto, autobus, vlak. Vozilo je samo oznaka napretka.</p></section>`}
+function vQuiz(){
+ const c=S.current,it=c.items[c.idx],q=Q[it.id],n=c.items.length,good=q.o[0],hint=!c.answered&&it.first!==null;
+ const okNow=c.answered&&!it.skip&&it.pick===good;
+ const say=c.say||(it.rep?pick(L.rep):c.idx===0?"Prvo pitanje. Čitaj pažljivo.":"");
+ const opts=it.opts.map((o,i)=>{let cl="opt",d=c.answered;
+  if(c.answered){if(o===good)cl+=" ok";else if(o===it.pick||o===it.first)cl+=" bad"}
+  else if(hint&&(o===it.first||o===it.off)){cl+=o===it.first?" bad":" off";d=true}
+  return `<button class="${cl}" data-i="${i}" ${d?"disabled":""}><b>${"ABCD"[i]}</b><span>${esc(o)}</span></button>`}).join("");
+ return `<div class="top"><span>Pitanje ${c.idx+1} od ${n}${c.week?" · tjedan "+c.week:""}</span><span>${S.pts} bodova</span></div>
+ <div class="prog"><i style="width:${pct(c.idx+(c.answered?1:0),n)}%"></i></div>
+ ${say?disp(esc(say)):""}
+ <span class="tag">${SUBJ[q.s]}</span>${it.rep?' <span class="tag rep">Ponavljanje</span>':""}
+ <p class="q">${esc(q.q)}</p><div class="opts">${opts}</div>
+ ${c.answered?`<div class="fb">${okNow?"":`Točno: <b>${esc(good)}</b><br>`}${q.e?`<span class="mut">${esc(q.e)}</span>`:""}</div><button class="btn mt" id="next">${c.idx+1<n?"Dalje":"Završi provjeru"}</button>`:it.first===null?'<button class="ghost mt" id="skip">Ne znam</button>':""}`;
+}
+function resSubj(items){return ORDER_().map(s=>{const k=score(items,x=>Q[x.id]&&Q[x.id].s===s);if(!k.all)return"";const p=pct(k.ok,k.all);
+ return `<div class="row"><i class="dot ${cls(p)}"></i><span class="nm">${SUBJ[s]}</span><span class="lane ${cls(p)}"><i style="width:${p}%"></i></span><span class="pc">${k.ok}/${k.all}</span></div>`}).join("")}
+function vDone(){
+ const r=S.history[S.history.length-1];if(!r){view="home";return vHome()}
+ const t=score(r.items),p=pct(t.ok,t.all),wrong=r.items.filter(x=>!x.ok);
+ const msg=p===100?"Čista dionica, bez ijedne greške"+nm()+".":p>=80?"Odlična vožnja"+nm()+".":p>=60?"Stigao si na odredište uz par zastoja.":p>=40?"Bilo je gužve, ali si stigao. Promašaji idu u ponavljanje.":"Teška dionica. Ponovit ćemo ono što još ne sjeda.";
+ return `<section class="card">${disp(esc(msg)+(r.up?` Nova razina: ${LV[lvl(S.pts)][0]}.`:""))}
+ <h2>Provjera završena</h2>
+ <div class="big"><span class="num">${t.ok}/${t.all}</span><span>točno iz prvog<br><span class="mut">+${r.pts} bodova (${r.bonus} za završetak${r.bonus>3?" i sve točno":""})</span></span></div>
+ <div class="mt">${resSubj(r.items)}</div>
+ ${wrong.length?`<h3 class="mt">Idu u ponavljanje (${wrong.length})</h3><ul>${wrong.map(x=>`<li>${esc(Q[x.id].q)}</li>`).join("")}</ul>`:`<p class="mt">Nema pitanja za ponavljanje.</p>`}
+ <button class="btn mt" id="home">Gotovo</button></section>${vLevel()}`;
+}
+function vRes(){
+ const H=S.history;
+ if(!H.length)return `<section class="card"><h1>Rezultati</h1><p class="mut">Još nema riješenih provjera. Rezultat svake provjere spremit će se ovdje, tjedan po tjedan.</p></section>`;
+ const all=H.flatMap(r=>r.items),tot=score(all);
+ const chart=`<div class="chart" role="img" aria-label="Postotak točnih odgovora po provjerama">${H.map(r=>{const p=pct(score(r.items).ok,r.items.length);return `<div><span>${p}%</span><i style="height:${Math.max(p,3)}%"></i><span>${r.week?"T"+r.week:"P"}</span></div>`}).join("")}</div>`;
+ const weeks=H.slice().reverse().map(r=>{const t=score(r.items);
+  const list=r.items.map(x=>{const q=Q[x.id];if(!q)return"";return `<li><span class="sc">${SHORT[q.s]}</span> ${esc(q.q)}<br><span class="${x.ok?"g":"r"}" style="font-weight:700">${x.ok?"točno":x.skip?"bez odgovora":x.second?"točno iz 2. pokušaja (prvi: "+esc(x.pick)+")":"netočno: "+esc(x.pick)}</span>${x.rep?' <span class="tag rep">ponavljanje</span>':""}</li>`}).join("");
+  return `<details class="wk"><summary><span>${r.week?"Tjedan "+r.week:"Ponavljanje"} · ${fmt(r.date)}</span><span>${t.ok}/${t.all}</span></summary><p class="mut" style="margin:4px 0">Bodovi: ${r.pts}</p>${resSubj(r.items)}<ul>${list}</ul></details>`}).join("");
+ return `<div class="stackc"><section class="card"><h1>Rezultati</h1><h3 class="mt">Napredak po provjerama</h3>${chart}<p class="mut" style="margin:8px 0 0">Ukupno ${tot.ok} od ${tot.all} točno iz prvog pokušaja (${pct(tot.ok,tot.all)} %) · ${S.pts} bodova</p></section>
+ <section class="card"><h3>Sve provjere</h3>${weeks}</section></div>
+ <section class="card"><h3>Po predmetima (sve provjere)</h3>${resSubj(all)}</section>`;
+}
+function insight(){
+ const H=S.history;if(!H.length)return `<p class="mut">Pregled će se pojaviti nakon prve riješene provjere.</p>`;
+ const st=subjStats(),weak=ORDER_().filter(s=>st[s]!==null&&st[s]<70);
+ const miss={};H.forEach(r=>r.items.forEach(x=>{if(!x.ok)miss[x.id]=(miss[x.id]||0)+1}));
+ const often=Object.entries(miss).filter(([id,n])=>n>=2&&Q[id]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ const pend=S.pending.filter(id=>Q[id]);
+ return `${weak.length?`<p>Više vježbe trebaju: <b>${weak.map(s=>SUBJ[s]).join(", ")}</b> (ispod 70 % u zadnje 4 provjere).</p>`:`<p>U svim predmetima uspjeh je 70 % ili više.</p>`}
+ ${often.length?`<h3 class="mt">Pitanja na kojima griješi više puta</h3><ul>${often.map(([id,n])=>`<li><span class="sc">${SHORT[Q[id].s]}</span> ${esc(Q[id].q)} <span class="mut">(${n}×)</span><br>Točno: <b>${esc(Q[id].o[0])}</b></li>`).join("")}</ul>`:""}
+ ${pend.length?`<h3 class="mt">Čeka ponavljanje (${pend.length}${pend.length>MAX_REP?`, po ${MAX_REP} u provjeri`:""})</h3><ul>${pend.map(id=>`<li><span class="sc">${SHORT[Q[id].s]}</span> ${esc(Q[id].q)}</li>`).join("")}</ul>`:""}`;
+}
+function vPar(){
+ const opts=Object.keys(byWeek).map(w=>`<option value="${w}" ${+w===S.nextWeek?"selected":""}>Tjedan ${w} · ${esc(WEEKS[w]||"")}</option>`).join("");
+ const bank=Object.keys(byWeek).map(w=>`<details class="wk"><summary><span>Tjedan ${w} · ${esc(WEEKS[w]||"")}</span><span class="mut">${weekNew(w).length}</span></summary>${sumBlock(w)}<ul>${weekNew(w).map(id=>{const q=Q[id];return `<li><span class="sc">${SHORT[q.s]}</span> ${esc(q.q)}<br><b>${esc(q.o[0])}</b></li>`}).join("")}</ul></details>`).join("");
+ const pmS=S.msg?`<p class="mut">Zadnja poruka (${fmt(S.msg.date||today())}): „${esc(S.msg.text)}”, ${S.msg.read?"pročitana":"još nije pročitana"}.</p>`:"";
+ return `<div class="stackc"><section class="card"><h1>Za roditelja</h1><h3 class="mt">Gdje treba pomoć</h3>${insight()}</section>
+ <section class="card"><h3>Poruka učeniku</h3><p class="mut">Pohvala ili poticaj. Prikazat će se pri idućem otvaranju aplikacije.</p>${pmS}
+ <label for="pmt" class="mut">Poruka</label><textarea id="pmt" maxlength="300"></textarea><label for="pmf" class="mut">Od koga</label><input id="pmf" maxlength="30"><button class="btn2 mt" id="svmsg">Pošalji poruku</button></section>
+ <section class="card"><h3>Vjeronauk ili Etika</h3><p class="mut">Dok ne odaberete, ni jedan od ta dva predmeta nije u provjeri.</p><label for="rel" class="mut">Učenik pohađa</label><select id="rel"><option value="none" ${S.rel==="none"?"selected":""}>Još ne znam</option><option value="vj" ${S.rel==="vj"?"selected":""}>Vjeronauk</option><option value="et" ${S.rel==="et"?"selected":""}>Etiku</option></select><button class="btn2 mt" id="svrel">Spremi</button></section>
+ <section class="card"><h3>Ime učenika</h3><p class="mut">Dispečer ga oslovljava imenom.</p><input id="nm" maxlength="30" value="${esc(S.name)}"><button class="btn2 mt" id="svn">Spremi ime</button></section>
+ <section class="card"><h3>Bodovi i razine</h3><ul style="margin:6px 0;padding-left:20px"><li>tjedno 25 pitanja: do 5 ponavljanja, a ostalo nova pitanja (Matematika i Fizika po 4; Hrvatski, Engleski i dva glavna strukovna modula po 2 do 3; ostali po 1, a Vjeronauk ili Etika jednom u 4 tjedna)</li><li>točno iz prvog pokušaja: 2 boda (ponavljanje: 3)</li><li>točno iz drugog pokušaja: 1 bod, a pitanje se ipak ponavlja</li><li>završena provjera: 3 boda, sve točno: još 5</li><li>pročitana poruka: 2 boda</li><li>razine vozila (bodovi potrebni za svaku): ${LV.map(l=>l[0]+" "+l[1]).join(" · ")}</li></ul><p class="mut">Rezultati računaju samo prvi pokušaj.</p></section></div>
+ <div class="stackc"><section class="card"><h3>Iduća provjera</h3><label for="wk" class="mut">Tjedan iduće provjere</label><select id="wk">${opts}</select><button class="btn2 mt" id="svw">Postavi tjedan</button>
+ ${S.current?`<p class="mut">Provjera je u tijeku (pitanje ${S.current.idx+1}).</p><button class="ghost" id="cancel">Prekini provjeru u tijeku</button>`:""}</section>
+ <section class="card"><h3>Sva pitanja po tjednima</h3><p class="mut">Točan odgovor je podebljan.</p>${bank}</section>
+ <section class="card"><h3>Sigurnosna kopija</h3><p class="mut">Kopiju podataka spremite kao tekst i kasnije je vratite.</p><button class="btn2" id="cp">Kopiraj podatke</button><label for="imp" class="mut" style="display:block;margin-top:12px">Zalijepite kopiju za vraćanje</label><textarea id="imp"></textarea><button class="btn2 mt" id="doimp">Vrati iz kopije</button><p id="msg" class="mut" role="status"></p></section>
+ <section class="card"><h3>Brisanje</h3><button class="ghost" id="reset">Obriši sve rezultate i bodove</button></section></div>`;
+}
+function confirmBox(text,yes,cb){
+ const d=document.getElementById("dlg");
+ d.innerHTML=`<div class="dlg"><div class="card" role="dialog" aria-modal="true"><p style="font-weight:700">${esc(text)}</p><div class="btnrow"><button class="btn" id="dy" style="background:var(--stop)">${esc(yes)}</button><button class="btn2" id="dn">Odustani</button></div></div></div>`;
+ d.querySelector("#dn").onclick=()=>d.innerHTML="";d.querySelector("#dy").onclick=()=>{d.innerHTML="";cb()};
+}
+function render(){
+ const a=document.getElementById("app");
+ a.innerHTML=view==="res"?vRes():view==="par"?vPar():view==="done"?vDone():vHome();
+ a.className="wrap";
+ document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",String(b.dataset.v===(view==="done"?"home":view))));
+ header();
+}
+document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;render();window.scrollTo(0,0)});
+document.getElementById("app").addEventListener("click",e=>{
+ const t=e.target.closest("button");if(!t)return;
+ if(t.id==="go")startCheck();
+ else if(t.classList.contains("opt"))answer(+t.dataset.i,false);
+ else if(t.id==="skip")answer(0,true);
+ else if(t.id==="next")next();
+ else if(t.id==="home"){view="home";render()}
+ else if(t.id==="msgok"){S.msg.read=true;S.pts+=2;save();render()}
+ else if(t.id==="svmsg"){const tx=document.getElementById("pmt").value.trim().slice(0,300);if(tx){S.msg={text:tx,from:document.getElementById("pmf").value.trim().slice(0,30),read:false,date:today()};save();render()}}
+ else if(t.id==="svn"){S.name=document.getElementById("nm").value.trim().slice(0,30);save();render()}
+ else if(t.id==="svrel"){S.rel=document.getElementById("rel").value;save();render()}
+ else if(t.id==="svw"){S.nextWeek=+document.getElementById("wk").value;save();render()}
+ else if(t.id==="cancel")confirmBox("Prekinuti provjeru u tijeku? Odgovori iz nje neće se spremiti.","Prekini",()=>{S.current=null;save();render()});
+ else if(t.id==="reset")confirmBox("Obrisati sve rezultate i bodove? Ovo se ne može poništiti.","Obriši",()=>{const n=S.name;S=fresh();S.name=n;save();view="home";render()});
+ else if(t.id==="cp"){const m=document.getElementById("msg");navigator.clipboard.writeText(JSON.stringify(S)).then(()=>m.textContent="Kopirano.",()=>{document.getElementById("imp").value=JSON.stringify(S);m.textContent="Kopiranje nije dopušteno. Tekst je u polju iznad, označite ga i kopirajte."})}
+ else if(t.id==="doimp"){const m=document.getElementById("msg");try{const o=JSON.parse(document.getElementById("imp").value);if(!o||!Array.isArray(o.history))throw 0;S=Object.assign(fresh(),o);save();render()}catch(err){m.textContent="Tekst nije ispravna kopija."}}
+});
+loadLocal();render();
+if("serviceWorker" in navigator&&window.top===window.self){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+/* na claude.ai podaci se spremaju i na korisnički račun */
+if(window.claude&&window.claude.use){(async()=>{try{const db=await window.claude.use("db"),u=await window.claude.use("user");if(!db||!u)return;const id=await u.id();docRef=db.doc("data/users/"+id+"/app");const snap=await docRef.get();const d=snap&&(typeof snap.data==="function"?snap.data():snap);
+ if(d&&d.json){const o=JSON.parse(d.json);if((o.history||[]).length>=S.history.length&&(o.pts||0)>=(S.pts||0)){S=Object.assign(fresh(),o);try{localStorage.setItem(KEY,d.json)}catch(e){}render()}else save()}else save()}catch(e){docRef=null}})()}
+}
+</script>
+</body>
+</html>
